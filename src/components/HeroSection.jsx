@@ -1,9 +1,9 @@
-
 import React, { useRef, useState, useEffect } from "react";
 
 export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded }) {
   const videoRef = useRef(null);
   const [showOverlay, setShowOverlay] = useState(false);
+  const [showScroll, setShowScroll] = useState(false);
   const [showGuruBlessing, setShowGuruBlessing] = useState(true);
   const [fadeGuruBlessing, setFadeGuruBlessing] = useState(false);
   const assetBase = import.meta.env.BASE_URL;
@@ -11,34 +11,23 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
   const handleHeroClick = () => {
     if (!isVideoPlaying && onStartPlayback) {
       onStartPlayback();
-      setTimeout(() => setFadeGuruBlessing(true), 2000);
-      setTimeout(() => setShowGuruBlessing(false), 3900);
+      window.setTimeout(() => setFadeGuruBlessing(true), 2000);
+      window.setTimeout(() => setShowGuruBlessing(false), 3900);
     }
   };
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !isVideoPlaying) return;
 
-    if (isVideoPlaying) {
-      video.play().catch(() => {});
-      const timer = setTimeout(() => {
-        setShowOverlay(true);
-      }, 8000);
-
-      return () => clearTimeout(timer);
-    }
+    video.play().catch(() => {});
   }, [isVideoPlaying]);
 
-  const handleTimeUpdate = () => {
-    const video = videoRef.current;
-    if (video && video.currentTime >= 8.0 && !showOverlay) {
-      setShowOverlay(true);
-    }
-  };
-
+  // The invitation artwork appears only after the opening video has ended.
+  // The supplied Scroll artwork follows it, rather than appearing at the same time.
   const handleOpeningEnded = () => {
-    setShowOverlay(true);
+    setShowOverlay(false);
+    setShowScroll(false);
     if (onOpeningEnded) onOpeningEnded();
 
     const video = videoRef.current;
@@ -47,18 +36,13 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
       video.loop = true;
       video.play().catch(() => {});
     }
+
+    window.setTimeout(() => setShowOverlay(true), 2000);
+    window.setTimeout(() => setShowScroll(true), 3150);
   };
 
-  // Clean, subtle shadow for premium text visibility
-  const cleanTextShadow =
-    "0 1px 3px rgba(0,0,0,.8), 0 0 2px rgba(255,255,255,.55)";
-
   return (
-    <section
-      className="hero-viewport"
-      onClick={handleHeroClick}
-    >
-      {/* Opening Video */}
+    <section className="hero-viewport" onClick={handleHeroClick}>
       <video
         ref={videoRef}
         src={`${assetBase}assets/opening.mp4`}
@@ -71,27 +55,22 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
         disablePictureInPicture
         controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
         onContextMenu={(e) => e.preventDefault()}
-        onTimeUpdate={handleTimeUpdate}
         onEnded={handleOpeningEnded}
       />
 
-      {/* Cinematic Vignette */}
       <div
         className={`absolute inset-0 pointer-events-none transition-opacity duration-1000 ${
           showOverlay ? "opacity-100" : "opacity-0"
         }`}
         style={{
           background:
-            "linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.55) 100%)",
+            "linear-gradient(to bottom, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0.38) 100%)",
         }}
       />
 
-      {/* Couple Artwork */}
       <div
-        className={`hero-artwork-stage relative z-10 flex w-full items-center justify-center px-3 transition-all duration-1000 transform ${
-          showOverlay
-            ? "opacity-100 translate-y-0 pointer-events-auto"
-            : "opacity-0 translate-y-6 pointer-events-none"
+        className={`hero-artwork-stage relative z-10 flex w-full items-center justify-center px-3 ${
+          showOverlay ? "hero-artwork-visible" : "hero-artwork-hidden"
         }`}
         aria-hidden={!showOverlay}
       >
@@ -103,7 +82,6 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
         />
       </div>
 
-      {/* Guru Ji Blessing */}
       {showGuruBlessing && (
         <div
           className={`absolute inset-x-0 z-30 flex justify-center px-4 pointer-events-none transition-opacity duration-[1900ms] ease-in-out ${
@@ -136,7 +114,6 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
         </div>
       )}
 
-      {/* Tap Anywhere to Open */}
       {!isVideoPlaying && (
         <div className="absolute inset-x-0 bottom-8 z-20 flex flex-col items-center gap-2 pointer-events-none animate-pulse-slow">
           <div
@@ -152,15 +129,15 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
         </div>
       )}
 
-  {showOverlay && (
-    <img
-      src={`${assetBase}assets/scroll-overlay.webp`}
-      alt="Scroll"
-      className="hero-scroll-canvas"
-      draggable="false"
-      aria-hidden="true"
-    />
-  )}
+      {showScroll && (
+        <img
+          src={`${assetBase}assets/scroll-overlay.webp`}
+          alt="Scroll down"
+          className="hero-scroll-canvas hero-scroll-visible"
+          draggable="false"
+          aria-hidden="true"
+        />
+      )}
     </section>
   );
 }
