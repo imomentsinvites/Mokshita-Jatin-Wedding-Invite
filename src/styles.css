@@ -5890,3 +5890,102 @@ html, body {
     max-width: min(58vw, 390px);
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Refined opening sequence: delayed artwork, sequential scroll cue and
+   comfortable native-feeling page movement.
+   -------------------------------------------------------------------------- */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  overscroll-behavior-y: contain;
+}
+
+.mobile-phone-frame {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-padding-top: 1.25rem;
+}
+
+/* Keep the supplied transparent artwork crisp and proportionate. */
+.hero-artwork-stage {
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(.985);
+  transition:
+    opacity 1050ms cubic-bezier(.2,.7,.2,1),
+    transform 1250ms cubic-bezier(.2,.7,.2,1);
+  will-change: opacity, transform;
+}
+
+.hero-artwork-stage.hero-artwork-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.hero-artwork-stage.hero-artwork-hidden {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(.985);
+}
+
+.hero-artwork-image {
+  width: auto;
+  height: auto;
+  max-width: min(78vw, 430px);
+  max-height: min(76dvh, 1120px);
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 5px 16px rgba(0, 0, 0, .28));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hero-scroll-canvas {
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 850ms ease;
+}
+
+.hero-scroll-canvas.hero-scroll-visible {
+  opacity: 1;
+  animation: invitation-scroll-float 2.4s ease-in-out 850ms infinite;
+  will-change: transform;
+}
+
+@keyframes invitation-scroll-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+
+/* Gentle reveal for sections already using reveal/animation classes. */
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-phone-frame > section:not(.hero-viewport) {
+    scroll-margin-top: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-artwork-image {
+    max-width: min(86vw, 430px);
+    max-height: 78dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  .mobile-phone-frame {
+    scroll-behavior: auto !important;
+  }
+
+  .hero-artwork-stage,
+  .hero-scroll-canvas {
+    transition: none !important;
+    animation: none !important;
+  }
+}
