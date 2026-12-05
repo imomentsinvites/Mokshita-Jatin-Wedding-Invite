@@ -2,8 +2,11 @@ import React, { useRef, useState, useEffect } from "react";
 
 export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded }) {
   const videoRef = useRef(null);
-  const [showOverlay, setShowOverlay] = useState(false);
-  const [showScroll, setShowScroll] = useState(false);
+  const endedRef = useRef(false);
+  const scrollUnlockTimerRef = useRef(null);
+  const [showHeroArtwork, setShowHeroArtwork] = useState(false);
+  const [showScrollArtwork, setShowScrollArtwork] = useState(false);
+  const [scrollReady, setScrollReady] = useState(false);
   const [showGuruBlessing, setShowGuruBlessing] = useState(true);
   const [fadeGuruBlessing, setFadeGuruBlessing] = useState(false);
   const assetBase = import.meta.env.BASE_URL;
@@ -18,16 +21,28 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !isVideoPlaying) return;
-
-    video.play().catch(() => {});
+    if (video && isVideoPlaying) {
+      video.play().catch(() => {});
+    }
   }, [isVideoPlaying]);
 
-  // The invitation artwork appears only after the opening video has ended.
-  // The supplied Scroll artwork follows it, rather than appearing at the same time.
+  // Show the couple artwork at 9 seconds into the opening video.
+  // The scroll cue remains hidden until the opening video has fully ended.
+  const handleTimeUpdate = () => {
+    const video = videoRef.current;
+    if (video && video.currentTime >= 9 && !showHeroArtwork) {
+      setShowHeroArtwork(true);
+    }
+  };
+
   const handleOpeningEnded = () => {
-    setShowOverlay(false);
-    setShowScroll(false);
+    if (endedRef.current) return;
+    endedRef.current = true;
+
+    // If a visitor has a slow device and the video ends before the 9s
+    // timeupdate state is processed, still reveal the hero artwork.
+    setShowHeroArtwork(true);
+
     if (onOpeningEnded) onOpeningEnded();
 
     const video = videoRef.current;
@@ -37,9 +52,45 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
       video.play().catch(() => {});
     }
 
-    window.setTimeout(() => setShowOverlay(true), 2000);
-    window.setTimeout(() => setShowScroll(true), 3150);
+    // Let the hero artwork settle, then fade in the scroll artwork.
+    window.setTimeout(() => setShowScrollArtwork(true), 450);
+    scrollUnlockTimerRef.current = window.setTimeout(() => {
+      setScrollReady(true);
+    }, 1900);
   };
+
+  // Keep the page still during the opening sequence. Scrolling is released
+  // only after the Scroll artwork has completed its fade-in.
+  useEffect(() => {
+    if (!isVideoPlaying || scrollReady) return;
+
+    const preventScroll = (event) => {
+      event.preventDefault();
+    };
+    const preventScrollKeys = (event) => {
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("wheel", preventScroll, { passive: false });
+    window.addEventListener("touchmove", preventScroll, { passive: false });
+    window.addEventListener("keydown", preventScrollKeys, { passive: false });
+
+    return () => {
+      window.removeEventListener("wheel", preventScroll);
+      window.removeEventListener("touchmove", preventScroll);
+      window.removeEventListener("keydown", preventScrollKeys);
+    };
+  }, [isVideoPlaying, scrollReady]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollUnlockTimerRef.current) {
+        window.clearTimeout(scrollUnlockTimerRef.current);
+      }
+    };
+  }, []);
 
   return (
     <section className="hero-viewport" onClick={handleHeroClick}>
@@ -55,12 +106,13 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
         disablePictureInPicture
         controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
         onContextMenu={(e) => e.preventDefault()}
+        onTimeUpdate={handleTimeUpdate}
         onEnded={handleOpeningEnded}
       />
 
       <div
         className={`absolute inset-0 pointer-events-none transition-opacity duration-1000 ${
-          showOverlay ? "opacity-100" : "opacity-0"
+          showHeroArtwork ? "opacity-100" : "opacity-0"
         }`}
         style={{
           background:
@@ -70,9 +122,9 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
 
       <div
         className={`hero-artwork-stage relative z-10 flex w-full items-center justify-center px-3 ${
-          showOverlay ? "hero-artwork-visible" : "hero-artwork-hidden"
+          showHeroArtwork ? "hero-artwork-visible" : "hero-artwork-hidden"
         }`}
-        aria-hidden={!showOverlay}
+        aria-hidden={!showHeroArtwork}
       >
         <img
           src={`${assetBase}assets/mojaforever-hero.png`}
@@ -129,7 +181,7 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
         </div>
       )}
 
-      {showScroll && (
+      {showScrollArtwork && (
         <img
           src={`${assetBase}assets/scroll-overlay.webp`}
           alt="Scroll down"
