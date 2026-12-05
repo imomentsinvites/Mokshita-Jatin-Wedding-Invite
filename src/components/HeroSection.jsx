@@ -7,6 +7,7 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
   const [showHeroArtwork, setShowHeroArtwork] = useState(false);
   const [showScrollArtwork, setShowScrollArtwork] = useState(false);
   const [scrollReady, setScrollReady] = useState(false);
+  const scrollShownRef = useRef(false);
   const [showGuruBlessing, setShowGuruBlessing] = useState(true);
   const [fadeGuruBlessing, setFadeGuruBlessing] = useState(false);
   const assetBase = import.meta.env.BASE_URL;
@@ -26,12 +27,22 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
     }
   }, [isVideoPlaying]);
 
-  // Show the couple artwork at 9 seconds into the opening video.
-  // The scroll cue remains hidden until the opening video has fully ended.
+  // Couple artwork fades in at 9 seconds; Scroll artwork appears at 12 seconds.
+  // Scrolling is enabled after the Scroll artwork has finished fading in.
   const handleTimeUpdate = () => {
     const video = videoRef.current;
-    if (video && video.currentTime >= 9 && !showHeroArtwork) {
+    if (!video) return;
+
+    if (video.currentTime >= 9 && !showHeroArtwork) {
       setShowHeroArtwork(true);
+    }
+
+    if (video.currentTime >= 12 && !scrollShownRef.current) {
+      scrollShownRef.current = true;
+      setShowScrollArtwork(true);
+      scrollUnlockTimerRef.current = window.setTimeout(() => {
+        setScrollReady(true);
+      }, 1800);
     }
   };
 
@@ -39,9 +50,15 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
     if (endedRef.current) return;
     endedRef.current = true;
 
-    // If a visitor has a slow device and the video ends before the 9s
-    // timeupdate state is processed, still reveal the hero artwork.
+    // Fallback for devices that skip a final timeupdate near the end.
     setShowHeroArtwork(true);
+    if (!scrollShownRef.current) {
+      scrollShownRef.current = true;
+      setShowScrollArtwork(true);
+      scrollUnlockTimerRef.current = window.setTimeout(() => {
+        setScrollReady(true);
+      }, 1800);
+    }
 
     if (onOpeningEnded) onOpeningEnded();
 
@@ -51,12 +68,6 @@ export function HeroSection({ isVideoPlaying, onStartPlayback, onOpeningEnded })
       video.loop = true;
       video.play().catch(() => {});
     }
-
-    // Let the hero artwork settle, then fade in the scroll artwork.
-    window.setTimeout(() => setShowScrollArtwork(true), 450);
-    scrollUnlockTimerRef.current = window.setTimeout(() => {
-      setScrollReady(true);
-    }, 1900);
   };
 
   // Keep the page still during the opening sequence. Scrolling is released
