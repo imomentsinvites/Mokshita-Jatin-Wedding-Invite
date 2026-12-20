@@ -5,9 +5,9 @@ const venueDetails = [
   {
     title: "22 January 2027 · 7:00 PM",
     events: "Engagement",
-    name: "Iris Banquet",
-    address: "HUDA Gymkhana Club, Sector 4, Gurugram",
-    maps: "https://www.google.com/maps/search/?api=1&query=Iris+Banquet+HUDA+Gymkhana+Club+Sector+4+Gurugram",
+    name: "The Veloura by Mithas",
+    address: "The Velvet Touch, Chattarpur, New Delhi",
+    maps: "https://share.google/IBnbbLLjUIK7WieXV",
   },
   {
     title: "23 January 2027 · 7:00 PM",
